@@ -1,0 +1,5 @@
+node_modules/
+*.jar
+*.log
+*.json
+.env
