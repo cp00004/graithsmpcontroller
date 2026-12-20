@@ -37,7 +37,6 @@
       padding: 2rem;
     }
     
-    /* Header */
     header {
       text-align: center;
       padding: 3rem 0;
@@ -61,7 +60,6 @@
       font-size: 1.2rem;
     }
     
-    /* Main Controls Section */
     .controls-section {
       background: var(--card-bg);
       border-radius: 16px;
@@ -78,7 +76,6 @@
       padding-bottom: 0.5rem;
     }
     
-    /* World Selection Row */
     .world-selector {
       display: flex;
       gap: 1rem;
@@ -108,14 +105,14 @@
       color: var(--muted);
     }
     
-    /* Browse Button */
+    /* Browse Button - Simplified */
     .browse-btn {
       background: var(--accent-brown);
       color: var(--light-bg);
       border: none;
-      padding: 0 2rem;
+      padding: 0 1.5rem;
       border-radius: 6px;
-      font-size: 1rem;
+      font-size: 0.95rem;
       font-weight: 600;
       cursor: pointer;
       height: 40px;
@@ -123,6 +120,7 @@
       align-items: center;
       gap: 0.5rem;
       transition: background 0.3s;
+      white-space: nowrap;
     }
     
     .browse-btn:hover {
@@ -135,7 +133,11 @@
       outline-offset: 2px;
     }
     
-    /* Action Buttons */
+    .browse-btn svg {
+      width: 14px;
+      height: 14px;
+    }
+    
     .action-btns {
       display: flex;
       gap: 1rem;
@@ -186,7 +188,6 @@
       box-shadow: 0 4px 12px rgba(231, 76, 60, 0.4);
     }
     
-    /* Server Status */
     .status {
       margin-top: 1.5rem;
       padding: 1rem 1.5rem;
@@ -222,7 +223,6 @@
       font-size: 0.95rem;
     }
     
-    /* Worlds Section */
     .worlds-section {
       margin-top: 2rem;
     }
@@ -277,7 +277,6 @@
       font-size: 0.8rem;
     }
     
-    /* Mods Info */
     .mods-info {
       margin-top: 2rem;
       padding: 1.5rem;
@@ -317,12 +316,11 @@
       display: block;
     }
     
-    /* Instructions */
     .instructions {
       margin-top: 2rem;
       padding: 1rem;
       background: var(--primary-dark);
-      border-radius 6px;
+      border-radius: 6px;
       border: 1px solid var(--accent-brown);
     }
     
@@ -340,7 +338,6 @@
       margin-bottom: 0.3rem;
     }
     
-    /* Responsive */
     @media (max-width: 600px) {
       .container {
         padding: 1rem;
@@ -361,55 +358,40 @@
       .browse-btn {
         width: 100%;
       }
-      
-      .action-btns {
-        flex-direction: column;
-        align-items: stretch;
-      }
-      
-      .action-btn {
-        width: 100%;
-      }
     }
   </style>
 </head>
 <body>
   <div class="container">
-    <!-- Header -->
     <header>
       <h1>Graith SMP</h1>
       <p>Minecraft Server Control Panel</p>
     </header>
     
-    <!-- Main Controls -->
     <div class="controls-section">
       <h2>Server Control</h2>
       
-      <!-- World Selection -->
       <div class="world-selector">
         <input type="text" id="worldPath" placeholder="Select your Minecraft world folder..." readonly>
         <button class="browse-btn" id="browseBtn">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M22 19l-11-5-11 5 5-11 5 11ZM2 1l20 16-2-2L2 1Z"/>
           </svg>
-          Browse
+          Browse Folder
         </button>
       </div>
       
-      <!-- Action Buttons -->
       <div class="action-btns">
         <button class="action-btn start-btn" id="startBtn">Start Server</button>
         <button class="action-btn stop-btn" id="stopServer" disabled>Stop Server</button>
       </div>
       
-      <!-- Server Status -->
       <div class="status" id="statusEl">
         <span class="status-indicator" id="statusDot" style="background: var(--error-red);"></span>
         <span class="status-text" id="statusText">Stopped</span>
       </div>
     </div>
     
-    <!-- Saved Worlds -->
     <div class="worlds-section">
       <h2>Saved Worlds</h2>
       <div class="worlds-grid" id="worldsGrid">
@@ -417,7 +399,6 @@
       </div>
     </div>
     
-    <!-- Mod Support -->
     <div class="mods-info" id="modsInfo" style="display: none;">
       <h2>Mod Support</h2>
       <p>Detecting mods for: <span id="worldName">No world loaded</span></p>
@@ -426,12 +407,11 @@
       </div>
     </div>
     
-    <!-- Usage Instructions -->
     <div class="instructions">
       <h3>How to Use</h3>
       <ul>
-        <li>Click "Browse" to select your Minecraft world folder</li>
-        <li>Select a folder containing world saves and mod files</li>
+        <li>Click "Browse Folder" to select your Minecraft world directory</li>
+        <li>Select a folder containing level.dat, world saves, and mod files</li>
         <li>Click "Start Server" to launch with the selected world</li>
         <li>Mods will be automatically detected and displayed</li>
       </ul>
@@ -460,7 +440,6 @@
     const modsInfo = document.getElementById('modsInfo');
     const modsList = document.getElementById('modsList');
     const worldNameDisplay = document.getElementById('worldName');
-    const modsTitle = document.querySelector('.mods-info h2');
     
     // Initialize from localStorage if available
     document.addEventListener('DOMContentLoaded', () => {
@@ -471,54 +450,52 @@
       }
     });
     
-    // Browse for folder
+    // Browse for folder - simplified and robust
     browseBtn.addEventListener('click', () => {
-      // Create a temporary input to select directory
-      const tempInput = document.createElement('input');
-      tempInput.type = 'text';
-      
-      // Use the native browser directory picker if available
+      // Try showDirectoryPicker first (modern browsers)
       if (window.showDirectoryPicker) {
-        window.showDirectoryPicker().then(async handleDir => {
-          const dirHandle = await handleDir;
+        window.showDirectoryPicker().then(handleDir => {
           const name = dirHandle.name;
-          const fullPath = await getFullPath(dirHandle);
-          worldPathInput.value = fullPath;
-          localStorage.setItem('graithSmpLastWorld', fullPath);
-          selectWorld(fullPath);
-        }).catch(() => {
-          // Fallback to file picker
-          fallbackToFilePicker();
-        });
+          getFullPath(dirHandle).then(fullPath => {
+            worldPathInput.value = fullPath;
+            localStorage.setItem('graithSmpLastWorld', fullPath);
+            selectWorld(fullPath);
+          });
+        }).catch(showFallback);
       } else {
-        fallbackToFilePicker();
+        showFallback();
       }
     });
     
-    // Fallback file picker
-    function fallbackToFilePicker() {
+    // Fallback using file input
+    function showFallback() {
+      // Create file input that allows directory selection
       const input = document.createElement('input');
       input.type = 'file';
       input.webkitdirectory = true;
       input.directory = true;
-      input.style = 'position: fixed; left: -9999px;';
+      input.style.position = 'fixed';
+      input.style.left = '-9999px';
+      input.style.top = '-9999px';
       document.body.appendChild(input);
       input.click();
       document.body.removeChild(input);
       
       input.addEventListener('change', (e) => {
         if (e.target.files && e.target.files[0]) {
-          // Get directory path from File API
-          const directory = e.target.files[0];
-          const reader = new FileReader();
-          reader.onload = (e) => {
-            const text = e.target.result;
-            // For directory entries, we get the path differently
-            worldPathInput.value = directory.path || directory.webkitRelativePath;
-            localStorage.setItem('graithSmpLastWorld', worldPathInput.value || '');
-            selectWorld(worldPathInput.value || '');
-          };
-          reader.readAsText(directory);
+          const file = e.target.files[0];
+          // Get the directory path from the File API
+          // For directory entries, we use the file's webkitRelativePath directory portion
+          const relativePath = file.webkitRelativePath;
+          if (relativePath) {
+            // Get the directory portion (everything before the last /)
+            const dirPath = relativePath.substring(0, relativePath.lastIndexOf('/') + 1);
+            worldPathInput.value = dirPath;
+            localStorage.setItem('graithSmpLastWorld', dirPath);
+            selectWorld(dirPath);
+          } else {
+            showNotification('Folder selected but path could not be read.', 'info');
+          }
         }
       });
     }
@@ -527,15 +504,13 @@
     async function getFullPath(dirHandle, pathSoFar = '') {
       const entries = await dirHandle.entries();
       for (const entry of entries) {
-        if (entry.kind === 'file') {
-          const filePath = pathSoFar + entry.name;
-          return filePath;
-        } else if (entry.kind === 'directory') {
+        if (entry.kind === 'directory') {
           const newPath = pathSoFar + entry.name + '/';
           return getFullPath(entry, newPath);
         }
       }
-      return pathSoFar;
+      // Return the path to the last directory handle
+      return pathSoFar || 'Unknown Location';
     }
     
     // Select world and load mods
@@ -584,7 +559,6 @@
     
     // Display world card
     function displayWorldCard(worldPath) {
-      // Clear existing cards
       worldsGrid.innerHTML = '';
       
       const folderName = worldPath.split('/').pop() || 'world';
