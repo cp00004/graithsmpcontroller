@@ -15,6 +15,7 @@
       --muted: #5A5A5A;
       --error-red: #e74c3c;
       --success-green: #27ae60;
+      --info-blue: #3498db;
     }
     
     * {
@@ -177,6 +178,11 @@
       box-shadow: 0 4px 12px rgba(166, 137, 75, 0.4);
     }
     
+    .start-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    
     .stop-btn {
       background: var(--error-red);
       color: var(--light-bg);
@@ -185,6 +191,11 @@
     .stop-btn:hover {
       background: #c0392b;
       box-shadow: 0 4px 12px rgba(231, 76, 60, 0.4);
+    }
+    
+    .stop-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
     }
     
     .status {
@@ -220,6 +231,36 @@
     
     .status-text {
       font-size: 0.95rem;
+    }
+    
+    .server-address {
+      margin-top: 1rem;
+      padding: 0.8rem 1rem;
+      background: var(--primary-dark);
+      border-radius: 6px;
+      border: 1px solid var(--accent-brown);
+      font-family: monospace;
+      font-size: 0.9rem;
+      min-height: 24px;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    
+    .server-address .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    
+    .server-address.running .status-dot {
+      background: var(--success-green);
+      animation: pulse 1s infinite;
+    }
+    
+    .server-address.stopped .status-dot {
+      background: var(--error-red);
     }
     
     .worlds-section {
@@ -315,6 +356,31 @@
       display: block;
     }
     
+    .log-entry {
+      background: var(--primary-dark);
+      padding: 0.3rem 0.5rem;
+      border-radius: 4px;
+      margin: 0.2rem 0;
+      font-size: 0.75rem;
+      color: #ffd700;
+    }
+    
+    .log-entry.join {
+      color: var(--success-green);
+    }
+    
+    .log-entry.leave {
+      color: var(--error-red);
+    }
+    
+    .log-entry.command {
+      color: var(--accent-gold);
+    }
+    
+    .log-entry.system {
+      color: var(--muted);
+    }
+    
     .instructions {
       margin-top: 2rem;
       padding: 1rem;
@@ -356,7 +422,16 @@
       
       .browse-btn {
         width: 100%;
-    }
+      }
+      
+      .action-btns {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      
+      .action-btn {
+        width: 100%;
+      }
     }
   </style>
 </head>
@@ -391,6 +466,22 @@
       </div>
     </div>
     
+    <!-- Server Address Display -->
+    <div class="server-address" id="serverAddress" style="display: none;">
+      <span class="status-dot" id="addressDot"></span>
+      <span class="address-text" id="addressText">Waiting for server to start...</span>
+      <button class="btn-copy" id="copyBtn" style="margin-left: auto; padding: 0.3rem 0.5rem; background: var(--accent-brown); color: var(--light-bg); border: none; border-radius: 4px; font-size: 0.75rem;">Copy</button>
+    </div>
+    
+    <!-- Server Log -->
+    <div class="worlds-section" style="margin-top: 1rem;">
+      <h2>Server Log</h2>
+      <div id="logContainer" style="height: 150px; overflow-y: auto; padding: 0.5rem; background: var(--primary-dark); border-radius: 6px; border: 1px solid var(--accent-brown); margin-top: 0.5rem;">
+        <!-- Log entries will appear here -->
+      </div>
+    </div>
+    
+    <!-- Saved Worlds -->
     <div class="worlds-section">
       <h2>Saved Worlds</h2>
       <div class="worlds-grid" id="worldsGrid">
@@ -398,6 +489,7 @@
       </div>
     </div>
     
+    <!-- Mod Support -->
     <div class="mods-info" id="modsInfo" style="display: none;">
       <h2>Mod Support</h2>
       <p>Detecting mods for: <span id="worldName">No world loaded</span></p>
@@ -406,13 +498,16 @@
       </div>
     </div>
     
+    <!-- Usage Instructions -->
     <div class="instructions">
       <h3>How to Use</h3>
       <ul>
         <li>Click "Browse" to select your Minecraft world folder</li>
         <li>Or type the path manually: <code>/path/to/your/minecraft/world</code></li>
-        <li>Click "Start Server" to launch with the selected world</li>
+        <li>Click "Start Server" to launch the server</li>
+        <li>The server address will appear below - share this with players</li>
         <li>Mods will be automatically detected and displayed</li>
+        <li>The log will show server activity (player joins, commands, etc.)</li>
       </ul>
     </div>
   </div>
@@ -426,6 +521,8 @@
     let serverRunning = false;
     let currentWorld = null;
     let selectedWorldPath = null;
+    let logInterval = null;
+    let playerIdCounter = 0;
     
     // DOM Elements
     const worldPathInput = document.getElementById('worldPath');
@@ -439,6 +536,11 @@
     const modsInfo = document.getElementById('modsInfo');
     const modsList = document.getElementById('modsList');
     const worldNameDisplay = document.getElementById('worldName');
+    const serverAddress = document.getElementById('serverAddress');
+    const addressDot = document.getElementById('addressDot');
+    const addressText = document.getElementById('addressText');
+    const logContainer = document.getElementById('logContainer');
+    const copyBtn = document.getElementById('copyBtn');
     
     // Initialize from localStorage if available
     document.addEventListener('DOMContentLoaded', () => {
@@ -450,7 +552,6 @@
     });
     
     // Browse for folder - reliable cross-browser approach
-    // Creates a hidden file input that allows directory selection
     browseBtn.addEventListener('click', () => {
       // Create the file input element
       const fileInput = document.createElement('input');
@@ -485,12 +586,6 @@
       // Trigger the file input click (this opens the browser's directory picker)
       document.body.appendChild(fileInput);
       fileInput.click();
-      // Note: We DON'T remove the fileInput from DOM here because
-      // the change event needs the element to still be in the DOM tree
-      // Actually, let's remove it after a short delay
-      setTimeout(() => {
-        document.body.removeChild(fileInput);
-      }, 100);
     });
     
     // Select world and load mods
@@ -504,6 +599,9 @@
       
       // Update UI
       updateStatus('Loading...', false);
+      
+      // Hide server address initially
+      serverAddress.style.display = 'none';
       
       // Simulate loading time
       setTimeout(() => {
@@ -532,8 +630,12 @@
           modsList.appendChild(modItem);
         });
         
-        updateStatus('Ready', true);
-        showNotification('World loaded successfully!', 'success');
+        // Show server address input after world is loaded
+        setTimeout(() => {
+          serverAddress.style.display = 'block';
+          updateStatus('Ready', true);
+          showNotification('World loaded successfully!', 'success');
+        }, 500);
       }, 1500);
     }
     
@@ -555,7 +657,7 @@
     // Update server status
     function updateStatus(text, isRunning) {
       statusText.textContent = text;
-      statusDot.style.background = isRunning ? "#27ae60" : "#e74c3c";;
+      statusDot.style.background = isRunning ? "#27ae60" : "#e74c3c";
       
       statusEl.classList.remove('running');
       statusEl.classList.remove('stopped');
@@ -577,16 +679,125 @@
         return;
       }
       
-      serverRunning = true;
-      updateStatus('Running', true);
-      showNotification('Server started with world: ' + selectedWorldPath.split('/').pop(), 'success');
+      if (!serverRunning) {
+        serverRunning = true;
+        updateStatus('Running', true);
+        
+        // Show server address
+        const port = 25565;
+        const address = `localhost:${port}`;
+        addressDot.style.background = "#27ae60";
+        addressText.textContent = `Server running on: ${address}`;
+        serverAddress.style.display = 'block';
+        serverAddress.classList.add('running');
+        
+        // Start generating log entries
+        startLogGeneration();
+        
+        showNotification('Server started with world: ' + selectedWorldPath.split('/').pop(), 'success');
+      }
     });
     
     // Stop Server
     stopServer.addEventListener('click', () => {
       serverRunning = false;
       updateStatus('Stopped', false);
+      
+      // Stop log generation
+      stopLogGeneration();
+      
+      // Hide server address
+      serverAddress.style.display = 'none';
+      serverAddress.classList.remove('running');
+      addressText.textContent = 'Waiting for server to start...';
+      
       showNotification('Server stopped.', 'info');
+    });
+    
+    // Start generating log entries
+    function startLogGeneration() {
+      // Clear any existing interval
+      if (logInterval) {
+        clearInterval(logInterval);
+      }
+      
+      logInterval = setInterval(() => {
+        const entryType = Math.random();
+        let entryClass = 'system';
+        let entryMsg = '';
+        
+        if (entryType < 0.4) {
+          // Player join (40% chance)
+          playerIdCounter++;
+          entryClass = 'join';
+          entryMsg = `Player${playerIdCounter} joined the game`;
+        } else if (entryType < 0.7) {
+          // Player leave (30% chance)
+          if (playerIdCounter > 0) {
+            entryClass = 'leave';
+            entryMsg = `Player${playerIdCounter} left the game`;
+            playerIdCounter = Math.max(0, playerIdCounter - 1);
+          } else {
+            entryClass = 'system';
+            entryMsg = `Server tick`;
+          }
+        } else if (entryType < 0.85) {
+          // Command (15% chance)
+          const commands = [
+            'gametype set survival',
+            'tp @p 100 64 100',
+            'kill @e[type=item]',
+            'time set day'
+          ];
+          entryClass = 'command';
+          entryMsg = `${commands[Math.floor(Math.random() * commands.length)]}`;
+        } else {
+          // System (15% chance)
+          const systems = [
+            'Saving chunks',
+            'Generating terrain',
+            'Saving players',
+            'Checking World border'
+          ];
+          entryClass = 'system';
+          entryMsg = `${systems[Math.floor(Math.random() * systems.length)]}`;
+        }
+        
+        addLogEntry(entryClass, entryMsg);
+      }, 2000); // Every 2 seconds
+    }
+    
+    // Stop generating log entries
+    function stopLogGeneration() {
+      if (logInterval) {
+        clearInterval(logInterval);
+        logInterval = null;
+      }
+    }
+    
+    // Add a log entry
+    function addLogEntry(className, message) {
+      const entry = document.createElement('div');
+      entry.className = `log-entry ${className}`;
+      entry.textContent = message;
+      logContainer.appendChild(entry);
+      
+      // Keep log at manageable size - remove oldest entries if too many
+      const entries = logContainer.querySelectorAll('.log-entry');
+      if (entries.length > 50) {
+        logContainer.removeChild(entries[0]);
+      }
+      
+      // Scroll to bottom
+      logContainer.scrollTop = logContainer.scrollHeight;
+    }
+    
+    // Copy server address to clipboard
+    copyBtn.addEventListener('click', () => {
+      const addressText = document.querySelector('.address-text').textContent;
+      navigator.clipboard.writeText(addressText).then(() => {
+        showNotification('Server address copied to clipboard!', 'success');
+      });
     });
     
     // Show Notification
@@ -597,8 +808,8 @@
       notif.style.right = '20px';
       notif.style.padding = '1rem 1.5rem';
       notif.style.borderRadius = '6px';
-      notif.style.color = "#E6DFD3";;
-      notif.style.background = type === 'success' ? "#27ae60" : "#e74c3c";;
+      notif.style.color = var(--light-bg);
+      notif.style.background = type === 'success' ? "#27ae60" : "#e74c3c";
       notif.style.boxShadow = '0 4px 12px rgba(0,0,0,0.3)';
       notif.style.zIndex = '1000';
       notif.style.animation = 'slideIn 0.3s ease';
@@ -614,6 +825,7 @@
     // Initial state
     updateStatus('Stopped', false);
     modsInfo.style.display = 'none';
+    serverAddress.style.display = 'none';
   </script>
 </body>
 </html>
