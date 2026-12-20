@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>graithsmpcontroller - Minecraft Server Controller</title>
+  <style>
+    :root {
+      --primary: #e50914;
+      --primary-dark: #b20711;
+      --bg: #1a1a1a;
+      --fg: #ffffff;
+      --muted: #888888;
+      --card: #2a2a2a;
+    }
+    
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      min-height: 100vh;
+      line-height: 1.6;
+    }
+    
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 2rem;
+    }
+    
+    header {
+      text-align: center;
+      padding: 3rem 0;
+      border-bottom: 1px solid #333;
+      margin-bottom: 2rem;
+    }
+    
+    header h1 {
+      font-size: 2.5rem;
+      margin-bottom: 0.5rem;
+      background: linear-gradient(135deg, var(--fg), #ff6b35);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    
+    header p {
+      color: var(--muted);
+      font-size: 1.1rem;
+    }
+    
+    .nav {
+      display: flex;
+      justify-content: center;
+      gap: 1rem;
+      margin: 2rem 0;
+      flex-wrap: wrap;
+    }
+    
+    .nav-btn {
+      padding: 0.8rem 1.5rem;
+      background: var(--primary);
+      color: white;
+      border: none;
+      border-radius: 4px;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: background 0.3s;
+      text-decoration: none;
+    }
+    
+    .nav-btn:hover {
+      background: var(--primary-dark);
+    }
+    
+    .nav-btn:active {
+      transform: scale(0.98);
+    }
+    
+    .section {
+      background: var(--card);
+      border-radius: 8px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+    
+    .section h2 {
+      color: var(--primary);
+      margin-bottom: 1rem;
+      font-size: 1.3rem;
+    }
+    
+    .features-list {
+      list-style: none;
+      margin: 1rem 0;
+    }
+    
+    .features-list li {
+      padding: 0.5rem 0;
+      border-bottom: 1px solid #333;
+      color: var(--muted);
+    }
+    
+    .features-list li:last-child {
+      border-bottom: none;
+    }
+    
+    .install-section {
+      margin: 2rem 0;
+    }
+    
+    .install-section code {
+      background: #333;
+      color: #ff6b35;
+      padding: 0.2rem 0.4rem;
+      border-radius: 4px;
+      font-family: monospace;
+      display: block;
+      word-break: break-all;
+    }
+    
+    .badge {
+      display: inline-block;
+      padding: 0.2rem 0.6rem;
+      background: #333;
+      color: #ff6b35;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      margin-left: 0.5rem;
+    }
+    
+    .status-indicator {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      background: #ff6b35;
+      border-radius: 50%;
+      margin-right: 8px;
+      animation: pulse 2s infinite;
+    }
+    
+    @keyframes pulse {
+      0% { opacity: 1; }
+      50% { opacity: 0.5; }
+      100% { opacity: 1; }
+    }
+    
+    .footer {
+      text-align: center;
+      padding: 2rem;
+      color: var(--muted);
+      font-size: 0.9rem;
+      border-top: 1px solid #333;
+      margin-top: 2rem;
+    }
+    
+    @media (max-width: 600px) {
+      .nav {
+        flex-direction: column;
+        align-items: center;
+      }
+      .nav-btn {
+        width: 100%;
+        text-align: center;
+      }
+      header h1 {
+        font-size: 2rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>graithsmpcontroller</h1>
+      <p>Minecraft Server Control Application</p>
+    </header>
+    
+    <nav class="nav">
+      <a href="#features" class="nav-btn">Features</a>
+      <a href="#installation" class="nav-btn">Installation</a>
+      <a href="#usage" class="nav-btn">Usage</a>
+    </nav>
+    
+    <section id="features" class="section">
+      <h2>Features</h2>
+      <ul class="features-list">
+        <li>✅ Start/Stop Minecraft server</li>
+        <li>✅ Real-time log viewing</li>
+        <li>✅ Execute remote commands</li>
+        <li>✅ Server status monitoring</li>
+        <li>✅ World management (folders & zip)</li>
+        <li>✅ Automatic server.properties updates</li>
+      </ul>
+    </section>
+    
+    <section id="installation" class="section">
+      <h2>Installation</h2>
+      <p>Clone the repository and install dependencies:</p>
+      <pre><code>git clone https://github.com/cp00004/graithsmpcontroller.git</code>
+      <code>cd graithsmpcontroller</code>
+      <code>npm install</code>
+      <code>npm start</code></pre>
+      <p class="badge">Node.js required</p>
+    </section>
+    
+    <section id="usage" class="section">
+      <h2>Usage</h2>
+      <p>Start the controller and use the interactive CLI:</p>
+      <ul>
+        <li><code>start</code> - Start the Minecraft server</li>
+        <li><code>stop</code> - Stop the server</li>
+        <li><code>status</code> - Check server status</li>
+        <li><code>logs</code> - View recent logs</li>
+        <li><code>world load &lt;path&gt;</code> - Load a world from folder or zip</li>
+        <li><code>world name &lt;name&gt;</code> - Set world name</li>
+        <li><code>world list</code> - List available worlds</li>
+      </ul>
+    </section>
+    
+    <footer class="footer">
+      <p>Repository: <a href="https://github.com/cp00004/graithsmpcontroller" target="_blank" style="color: var(--fg); text-decoration: underline;">github.com/cp00004/graithsmpcontroller</a></p>
+      <p>Built with Node.js • MIT License</p>
+    </footer>
+  </div>
+</body>
+</html>
