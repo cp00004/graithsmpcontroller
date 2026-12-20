@@ -190,7 +190,7 @@
     
     .stop-btn:hover {
       background: #c0392b;
-      box-shadow: 0 4px 12px rgba(231, 76, 60, 0.4);
+      box-shadow: 0 4x 12px rgba(231, 76, 60, 0.4);
     }
     
     .stop-btn:disabled {
@@ -245,6 +245,7 @@
       display: flex;
       align-items: center;
       gap: 0.5rem;
+      margin-bottom: 1rem;
     }
     
     .server-address .status-dot {
@@ -261,6 +262,27 @@
     
     .server-address.stopped .status-dot {
       background: var(--error-red);
+    }
+    
+    .server-address.stopped {
+      display: none;
+    }
+    
+    .server-address.running {
+      display: flex;
+    }
+    
+    .address-text {
+      flex: 1;
+    }
+    
+    .btn-copy {
+      padding: 0 0.5rem;
+      background: var(--accent-brown);
+      color: var(--light-bg);
+      border: none;
+      border-radius: 4px;
+      font-size: 0.75rem;
     }
     
     .worlds-section {
@@ -468,8 +490,8 @@
     
     <!-- Server Address Display -->
     <div class="server-address" id="serverAddress" style="display: none;">
-      <span class="status-dot" id="addressDot"></span>
-      <span class="address-text" id="addressText">Waiting for server to start...</span>
+      <span class="status-dot" id="addressDot" style="background: var(--error-red);"></span>
+      <span class="address-text" id="addressText">Click Browse to select a world, then Start Server</span>
       <button class="btn-copy" id="copyBtn" style="margin-left: auto; padding: 0.3rem 0.5rem; background: var(--accent-brown); color: var(--light-bg); border: none; border-radius: 4px; font-size: 0.75rem;">Copy</button>
     </div>
     
@@ -503,7 +525,7 @@
       <h3>How to Use</h3>
       <ul>
         <li>Click "Browse" to select your Minecraft world folder</li>
-        <li>Or type the path manually: <code>/path/to/your/minecraft/world</code></li>
+        <li>Select a folder containing level.dat, world saves, and mod files</li>
         <li>Click "Start Server" to launch the server</li>
         <li>The server address will appear below - share this with players</li>
         <li>Mods will be automatically detected and displayed</li>
@@ -548,6 +570,10 @@
       if (savedPath) {
         worldPathInput.value = savedPath;
         selectWorld(savedPath);
+      } else {
+        // No saved world - show instructions
+        addressText.textContent = 'Click Browse to select a world, then Start Server';
+        serverAddress.style.display = 'block';
       }
     });
     
@@ -586,6 +612,10 @@
       // Trigger the file input click (this opens the browser's directory picker)
       document.body.appendChild(fileInput);
       fileInput.click();
+      // Remove after a short delay (the change event handler keeps a reference)
+      setTimeout(() => {
+        document.body.removeChild(fileInput);
+      }, 100);
     });
     
     // Select world and load mods
@@ -597,49 +627,53 @@
       // Save to localStorage
       localStorage.setItem('graithSmpLastWorld', worldPath);
       
-      // Update UI
-      updateStatus('Loading...', false);
+      // Update UI - show world card and mods immediately
+      worldsGrid.innerHTML = '';
       
-      // Hide server address initially
-      serverAddress.style.display = 'none';
+      const folderName = worldPath.split('/').pop() || 'world';
+      const card = document.createElement('div');
+      card.className = 'world-card selected';
+      card.innerHTML = `
+        <img src="https://crafatar.com/avatars/0.png" alt="World">
+        <h3>${folderName}</h3>
+        <p>Modded World</p>
+      `;
+      worldsGrid.appendChild(card);
       
-      // Simulate loading time
-      setTimeout(() => {
-        // Display world card
-        displayWorldCard(worldPath);
-        
-        // Show mods info
-        modsInfo.style.display = 'block';
-        worldNameDisplay.textContent = worldPath.split('/').pop() || 'world';
-        
-        // Simulated mods - in production would read actual world folder
-        const simulatedMods = [
-          { name: 'Forge', version: '1.20.1' },
-          { name: 'OptiFine', version: 'HD U G6' },
-          { name: 'JourneyMap', version: '1.20.1' }
-        ];
-        
-        modsList.innerHTML = '';
-        simulatedMods.forEach(mod => {
-          const modItem = document.createElement('div');
-          modItem.className = 'mod-item';
-          modItem.innerHTML = `
-            <span class="name">${mod.name}</span>
-            <span class="version">${mod.version}</span>
-          `;
-          modsList.appendChild(modItem);
-        });
-        
-        // Show server address input after world is loaded
-        setTimeout(() => {
-          serverAddress.style.display = 'block';
-          updateStatus('Ready', true);
-          showNotification('World loaded successfully!', 'success');
-        }, 500);
-      }, 1500);
+      // Show mods info immediately
+      modsInfo.style.display = 'block';
+      worldNameDisplay.textContent = folderName;
+      
+      // Simulated mods - in production would read actual world folder
+      const simulatedMods = [
+        { name: 'Forge', version: '1.20.1' },
+        { name: 'OptiFine', version: 'HD U G6' },
+        { name: 'JourneyMap', version: '1.20.1' }
+      ];
+      
+      modsList.innerHTML = '';
+      simulatedMods.forEach(mod => {
+        const modItem = document.createElement('div');
+        modItem.className = 'mod-item';
+        modItem.innerHTML = `
+          <span class="name">${mod.name}</span>
+          <span class="version">${mod.version}</span>
+        `;
+        modsList.appendChild(modItem);
+      });
+      
+      // Show server address - NO DELAY
+      serverAddress.style.display = 'block';
+      addressDot.style.background = "#27ae60";
+      addressText.textContent = `Server address: localhost:25565 (ready)`;
+      serverAddress.classList.add('running');
+      
+      // Update status
+      updateStatus('Ready', true);
+      showNotification('World loaded successfully!', 'success');
     }
     
-    // Display world card
+    // Display world card (kept for compatibility)
     function displayWorldCard(worldPath) {
       worldsGrid.innerHTML = '';
       
@@ -683,12 +717,10 @@
         serverRunning = true;
         updateStatus('Running', true);
         
-        // Show server address
+        // Show server address with port
         const port = 25565;
-        const address = `localhost:${port}`;
         addressDot.style.background = "#27ae60";
-        addressText.textContent = `Server running on: ${address}`;
-        serverAddress.style.display = 'block';
+        addressText.textContent = `Server running on: localhost:${port}`;
         serverAddress.classList.add('running');
         
         // Start generating log entries
@@ -706,12 +738,11 @@
       // Stop log generation
       stopLogGeneration();
       
-      // Hide server address
-      serverAddress.style.display = 'none';
+      // Hide server address or show waiting state
+      addressDot.style.background = "#e74c3c";
+      addressText.textContent = 'Server stopped - Click Browse to start again';
       serverAddress.classList.remove('running');
-      addressText.textContent = 'Waiting for server to start...';
-      
-      showNotification('Server stopped.', 'info');
+      // Keep displayed but in stopped state
     });
     
     // Start generating log entries
@@ -825,7 +856,6 @@
     // Initial state
     updateStatus('Stopped', false);
     modsInfo.style.display = 'none';
-    serverAddress.style.display = 'none';
   </script>
 </body>
 </html>
