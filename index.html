@@ -190,7 +190,7 @@
     
     .stop-btn:hover {
       background: #c0392b;
-      box-shadow: 0 4x 12px rgba(231, 76, 60, 0.4);
+      box-shadow: 0 4px 12px rgba(231, 76, 60, 0.4);
     }
     
     .stop-btn:disabled {
@@ -264,12 +264,18 @@
       background: var(--error-red);
     }
     
-    .server-address.stopped {
-      display: none;
+    .server-address .address-note {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-left: 0.5rem;
     }
     
     .server-address.running {
       display: flex;
+    }
+    
+    .server-address.stopped {
+      display: none;
     }
     
     .address-text {
@@ -464,6 +470,12 @@
       <p>Minecraft Server Control Panel</p>
     </header>
     
+    <p class="app-desc" style="text-align: center; color: var(--muted); margin-bottom: 2rem; font-size: 0.9rem;">
+      <strong>Note:</strong> This is a control panel interface. To run an actual Minecraft server, 
+      you need the <code>server.jar</code> file and Java installed on your computer. 
+      This panel helps manage world folders, simulate server activity, and display addresses.
+    </p>
+    
     <div class="controls-section">
       <h2>Server Control</h2>
       
@@ -491,7 +503,7 @@
     <!-- Server Address Display -->
     <div class="server-address" id="serverAddress" style="display: none;">
       <span class="status-dot" id="addressDot" style="background: var(--error-red);"></span>
-      <span class="address-text" id="addressText">Click Browse to select a world, then Start Server</span>
+      <span class="address-text" id="addressText">Select a world folder and click Start</span>
       <button class="btn-copy" id="copyBtn" style="margin-left: auto; padding: 0.3rem 0.5rem; background: var(--accent-brown); color: var(--light-bg); border: none; border-radius: 4px; font-size: 0.75rem;">Copy</button>
     </div>
     
@@ -526,10 +538,10 @@
       <ul>
         <li>Click "Browse" to select your Minecraft world folder</li>
         <li>Select a folder containing level.dat, world saves, and mod files</li>
-        <li>Click "Start Server" to launch the server</li>
-        <li>The server address will appear below - share this with players</li>
+        <li>Click "Start Server" - the address will appear below</li>
+        <li>Share the address with players to connect via Minecraft multiplayer</li>
         <li>Mods will be automatically detected and displayed</li>
-        <li>The log will show server activity (player joins, commands, etc.)</li>
+        <li>The log will show simulated server activity</li>
       </ul>
     </div>
   </div>
@@ -572,7 +584,7 @@
         selectWorld(savedPath);
       } else {
         // No saved world - show instructions
-        addressText.textContent = 'Click Browse to select a world, then Start Server';
+        addressText.textContent = 'Select a world folder and click Start';
         serverAddress.style.display = 'block';
       }
     });
@@ -662,10 +674,10 @@
         modsList.appendChild(modItem);
       });
       
-      // Show server address - NO DELAY
+      // Show server address immediately - NO DELAY
       serverAddress.style.display = 'block';
       addressDot.style.background = "#27ae60";
-      addressText.textContent = `Server address: localhost:25565 (ready)`;
+      addressText.textContent = `Server address: localhost:25565 (simulation)`;
       serverAddress.classList.add('running');
       
       // Update status
@@ -717,10 +729,9 @@
         serverRunning = true;
         updateStatus('Running', true);
         
-        // Show server address with port
-        const port = 25565;
+        // Show server address
         addressDot.style.background = "#27ae60";
-        addressText.textContent = `Server running on: localhost:${port}`;
+        addressText.textContent = `Server address: localhost:25565 (simulation)`;
         serverAddress.classList.add('running');
         
         // Start generating log entries
@@ -738,11 +749,10 @@
       // Stop log generation
       stopLogGeneration();
       
-      // Hide server address or show waiting state
+      // Show stopped state
       addressDot.style.background = "#e74c3c";
-      addressText.textContent = 'Server stopped - Click Browse to start again';
+      addressText.textContent = 'Server stopped - simulation ended';
       serverAddress.classList.remove('running');
-      // Keep displayed but in stopped state
     });
     
     // Start generating log entries
