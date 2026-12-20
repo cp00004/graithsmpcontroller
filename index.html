@@ -356,7 +356,7 @@
       
       .browse-btn {
         width: 100%;
-      }
+    }
     }
   </style>
 </head>
@@ -371,7 +371,7 @@
       <h2>Server Control</h2>
       
       <div class="world-selector">
-        <input type="text" id="worldPath" placeholder="Enter world folder path or browse..." readonly>
+        <input type="text" id="worldPath" placeholder="Select your Minecraft world folder..." readonly>
         <button class="browse-btn" id="browseBtn">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M22 19l-11-5-11 5 5-11 5 11ZM2 1l20 16-2-2L2 1Z"/>
@@ -449,52 +449,49 @@
       }
     });
     
-    // Browse for folder - try showDirectoryPicker first, then simple alert fallback
+    // Browse for folder - reliable cross-browser approach
+    // Creates a hidden file input that allows directory selection
     browseBtn.addEventListener('click', () => {
-      // Try the modern Directory API
-      if (window.showDirectoryPicker) {
-        window.showDirectoryPicker().then(handleDir => {
-          getDirFullPath(handleDir).then(fullPath => {
-            worldPathInput.value = fullPath;
-            localStorage.setItem('graithSmpLastWorld', fullPath);
-            selectWorld(fullPath);
-          });
-        }).catch(showFallbackAlert);
-      } else {
-        // Directory API not supported - show alert with instructions
-        showFallbackAlert();
-      }
-    });
-    
-    // Get full path from directory handle
-    async function getDirFullPath(dirHandle, pathSoFar = '') {
-      const entries = await dirHandle.entries();
-      for (const entry of entries) {
-        if (entry.kind === 'directory') {
-          const newPath = pathSoFar + entry.name + '/';
-          return getDirFullPath(entry, newPath);
-        }
-      }
-      return pathSoFar || 'Unknown Location';
-    }
-    
-    // Show alert for unsupported browsers
-    function showFallbackAlert() {
-      // Provide helpful instructions instead of just an alert
-      const instructions = prompt(
-        'Directory picker not supported in this browser.\n\n' +
-        'Please type your Minecraft world folder path manually:\n' +
-        'Example: C:\\Users\\YourName\\AppData\\Roaming\\.minecraft\\saves\\world_name\n' +
-        'Or: /home/username/.minecraft/saves/world_name\n\n' +
-        'Click OK to continue with manual path entry.'
-      );
+      // Create the file input element
+      const fileInput = document.createElement('input');
+      fileInput.type = 'file';
+      fileInput.webkitdirectory = true;
+      fileInput.directory = true;
+      fileInput.multiple = false;
       
-      if (instructions) {
-        worldPathInput.value = instructions;
-        localStorage.setItem('graithSmpLastWorld', instructions);
-        selectWorld(instructions);
-      }
-    }
+      // Set up the change event listener FIRST (before triggering click)
+      fileInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) {
+          const file = e.target.files[0];
+          
+          // Get the directory path from webkitRelativePath
+          if (file.webkitRelativePath) {
+            const folderPath = file.webkitRelativePath;
+            // Remove trailing slash if present
+            const cleanedPath = folderPath.replace(/\/$/, '');
+            
+            // Save to localStorage
+            localStorage.setItem('graithSmpLastWorld', cleanedPath);
+            
+            // Update UI
+            worldPathInput.value = cleanedPath;
+            selectWorld(cleanedPath);
+          }
+        }
+        // Clean up - remove event listener after first use
+        fileInput.removeEventListener('change', arguments.callee);
+      });
+      
+      // Trigger the file input click (this opens the browser's directory picker)
+      document.body.appendChild(fileInput);
+      fileInput.click();
+      // Note: We DON'T remove the fileInput from DOM here because
+      // the change event needs the element to still be in the DOM tree
+      // Actually, let's remove it after a short delay
+      setTimeout(() => {
+        document.body.removeChild(fileInput);
+      }, 100);
+    });
     
     // Select world and load mods
     function selectWorld(worldPath) {
