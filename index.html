@@ -449,9 +449,9 @@
       }
     });
     
-    // Browse for folder - reliable approach
+    // Browse for folder - try showDirectoryPicker first, then simple alert fallback
     browseBtn.addEventListener('click', () => {
-      // Try showDirectoryPicker first
+      // Try the modern Directory API
       if (window.showDirectoryPicker) {
         window.showDirectoryPicker().then(handleDir => {
           getDirFullPath(handleDir).then(fullPath => {
@@ -459,43 +459,10 @@
             localStorage.setItem('graithSmpLastWorld', fullPath);
             selectWorld(fullPath);
           });
-        }).catch(showAlert);
+        }).catch(showFallbackAlert);
       } else {
-        // Fallback: use the native file picker with directory support
-        const input = document.createElement('input');
-        input.type = 'file';
-        input.webkitdirectory = true;
-        input.directory = true;
-        input.style.position = 'fixed';
-        input.style.left = '-9999px';
-        input.style.top = '-9999px';
-        document.body.appendChild(input);
-        input.click();
-        document.body.removeChild(input);
-        
-        // Handle the selection
-        const fallbackInput = document.createElement('input');
-        fallbackInput.type = 'file';
-        fallbackInput.webkitdirectory = true;
-        fallbackInput.directory = true;
-        fallbackInput.style.display = 'none';
-        document.body.appendChild(fallbackInput);
-        fallbackInput.click();
-        
-        fallbackInput.addEventListener('change', (e) => {
-          if (e.target.files && e.target.files[0]) {
-            const file = e.target.files[0];
-            // Get the directory path
-            const relativePath = file.webkitRelativePath;
-            if (relativePath) {
-              const dirPath = relativePath.replace(/\/[^\/]+$/, '');
-              worldPathInput.value = dirPath;
-              localStorage.setItem('graithSmpLastWorld', dirPath);
-              selectWorld(dirPath);
-            }
-          }
-          document.body.removeChild(fallbackInput);
-        });
+        // Directory API not supported - show alert with instructions
+        showFallbackAlert();
       }
     });
     
@@ -512,8 +479,21 @@
     }
     
     // Show alert for unsupported browsers
-    function showAlert() {
-      alert('Directory picker not supported in this browser. Please type the world folder path manually.');
+    function showFallbackAlert() {
+      // Provide helpful instructions instead of just an alert
+      const instructions = prompt(
+        'Directory picker not supported in this browser.\n\n' +
+        'Please type your Minecraft world folder path manually:\n' +
+        'Example: C:\\Users\\YourName\\AppData\\Roaming\\.minecraft\\saves\\world_name\n' +
+        'Or: /home/username/.minecraft/saves/world_name\n\n' +
+        'Click OK to continue with manual path entry.'
+      );
+      
+      if (instructions) {
+        worldPathInput.value = instructions;
+        localStorage.setItem('graithSmpLastWorld', instructions);
+        selectWorld(instructions);
+      }
     }
     
     // Select world and load mods
@@ -537,7 +517,7 @@
         modsInfo.style.display = 'block';
         worldNameDisplay.textContent = worldPath.split('/').pop() || 'world';
         
-        // Simulated mods
+        // Simulated mods - in production would read actual world folder
         const simulatedMods = [
           { name: 'Forge', version: '1.20.1' },
           { name: 'OptiFine', version: 'HD U G6' },
