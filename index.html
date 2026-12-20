@@ -105,7 +105,6 @@
       color: var(--muted);
     }
     
-    /* Browse Button - Simplified */
     .browse-btn {
       background: var(--accent-brown);
       color: var(--light-bg);
@@ -372,12 +371,12 @@
       <h2>Server Control</h2>
       
       <div class="world-selector">
-        <input type="text" id="worldPath" placeholder="Select your Minecraft world folder..." readonly>
+        <input type="text" id="worldPath" placeholder="Enter world folder path or browse..." readonly>
         <button class="browse-btn" id="browseBtn">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M22 19l-11-5-11 5 5-11 5 11ZM2 1l20 16-2-2L2 1Z"/>
           </svg>
-          Browse Folder
+          Browse
         </button>
       </div>
       
@@ -410,8 +409,8 @@
     <div class="instructions">
       <h3>How to Use</h3>
       <ul>
-        <li>Click "Browse Folder" to select your Minecraft world directory</li>
-        <li>Select a folder containing level.dat, world saves, and mod files</li>
+        <li>Click "Browse" to select your Minecraft world folder</li>
+        <li>Or type the path manually: <code>/path/to/your/minecraft/world</code></li>
         <li>Click "Start Server" to launch with the selected world</li>
         <li>Mods will be automatically detected and displayed</li>
       </ul>
@@ -450,67 +449,71 @@
       }
     });
     
-    // Browse for folder - simplified and robust
+    // Browse for folder - reliable approach
     browseBtn.addEventListener('click', () => {
-      // Try showDirectoryPicker first (modern browsers)
+      // Try showDirectoryPicker first
       if (window.showDirectoryPicker) {
         window.showDirectoryPicker().then(handleDir => {
-          const name = dirHandle.name;
-          getFullPath(dirHandle).then(fullPath => {
+          getDirFullPath(handleDir).then(fullPath => {
             worldPathInput.value = fullPath;
             localStorage.setItem('graithSmpLastWorld', fullPath);
             selectWorld(fullPath);
           });
-        }).catch(showFallback);
+        }).catch(showAlert);
       } else {
-        showFallback();
+        // Fallback: use the native file picker with directory support
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.webkitdirectory = true;
+        input.directory = true;
+        input.style.position = 'fixed';
+        input.style.left = '-9999px';
+        input.style.top = '-9999px';
+        document.body.appendChild(input);
+        input.click();
+        document.body.removeChild(input);
+        
+        // Handle the selection
+        const fallbackInput = document.createElement('input');
+        fallbackInput.type = 'file';
+        fallbackInput.webkitdirectory = true;
+        fallbackInput.directory = true;
+        fallbackInput.style.display = 'none';
+        document.body.appendChild(fallbackInput);
+        fallbackInput.click();
+        
+        fallbackInput.addEventListener('change', (e) => {
+          if (e.target.files && e.target.files[0]) {
+            const file = e.target.files[0];
+            // Get the directory path
+            const relativePath = file.webkitRelativePath;
+            if (relativePath) {
+              const dirPath = relativePath.replace(/\/[^\/]+$/, '');
+              worldPathInput.value = dirPath;
+              localStorage.setItem('graithSmpLastWorld', dirPath);
+              selectWorld(dirPath);
+            }
+          }
+          document.body.removeChild(fallbackInput);
+        });
       }
     });
     
-    // Fallback using file input
-    function showFallback() {
-      // Create file input that allows directory selection
-      const input = document.createElement('input');
-      input.type = 'file';
-      input.webkitdirectory = true;
-      input.directory = true;
-      input.style.position = 'fixed';
-      input.style.left = '-9999px';
-      input.style.top = '-9999px';
-      document.body.appendChild(input);
-      input.click();
-      document.body.removeChild(input);
-      
-      input.addEventListener('change', (e) => {
-        if (e.target.files && e.target.files[0]) {
-          const file = e.target.files[0];
-          // Get the directory path from the File API
-          // For directory entries, we use the file's webkitRelativePath directory portion
-          const relativePath = file.webkitRelativePath;
-          if (relativePath) {
-            // Get the directory portion (everything before the last /)
-            const dirPath = relativePath.substring(0, relativePath.lastIndexOf('/') + 1);
-            worldPathInput.value = dirPath;
-            localStorage.setItem('graithSmpLastWorld', dirPath);
-            selectWorld(dirPath);
-          } else {
-            showNotification('Folder selected but path could not be read.', 'info');
-          }
-        }
-      });
-    }
-    
     // Get full path from directory handle
-    async function getFullPath(dirHandle, pathSoFar = '') {
+    async function getDirFullPath(dirHandle, pathSoFar = '') {
       const entries = await dirHandle.entries();
       for (const entry of entries) {
         if (entry.kind === 'directory') {
           const newPath = pathSoFar + entry.name + '/';
-          return getFullPath(entry, newPath);
+          return getDirFullPath(entry, newPath);
         }
       }
-      // Return the path to the last directory handle
       return pathSoFar || 'Unknown Location';
+    }
+    
+    // Show alert for unsupported browsers
+    function showAlert() {
+      alert('Directory picker not supported in this browser. Please type the world folder path manually.');
     }
     
     // Select world and load mods
@@ -534,7 +537,7 @@
         modsInfo.style.display = 'block';
         worldNameDisplay.textContent = worldPath.split('/').pop() || 'world';
         
-        // Simulated mods - in production would read actual world folder
+        // Simulated mods
         const simulatedMods = [
           { name: 'Forge', version: '1.20.1' },
           { name: 'OptiFine', version: 'HD U G6' },
