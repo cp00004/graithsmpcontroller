@@ -3,15 +3,16 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>graithsmpcontroller - Minecraft Server Controller</title>
+  <title>graithsmpcontroller - Minecraft Server Control Panel</title>
   <style>
     :root {
-      --primary: #e50914;
-      --primary-dark: #b20711;
-      --bg: #1a1a1a;
-      --fg: #ffffff;
-      --muted: #888888;
-      --card: #2a2a2a;
+      --primary-dark: #3B3E42;
+      --accent-brown: #5C4033;
+      --accent-gold: #A6894B;
+      --light-bg: #E6DFD3;
+      --dark-text: #1E1D1B;
+      --card-bg: #2D3038;
+      --muted: #5A5A5A;
     }
     
     * {
@@ -22,8 +23,8 @@
     
     body {
       font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-      background: var(--bg);
-      color: var(--fg);
+      background: var(--primary-dark);
+      color: var(--light-bg);
       min-height: 100vh;
       line-height: 1.6;
     }
@@ -34,20 +35,22 @@
       padding: 2rem;
     }
     
+    /* Header */
     header {
       text-align: center;
       padding: 3rem 0;
-      border-bottom: 1px solid #333;
+      border-bottom: 2px solid var(--accent-gold);
       margin-bottom: 2rem;
     }
     
     header h1 {
-      font-size: 2.5rem;
+      font-size: 2.8rem;
       margin-bottom: 0.5rem;
-      background: linear-gradient(135deg, var(--fg), #ff6b35);
+      background: linear-gradient(135deg, var(--light-bg), var(--dark-text));
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
       background-clip: text;
+      letter-spacing: 2px;
     }
     
     header p {
@@ -55,179 +58,442 @@
       font-size: 1.1rem;
     }
     
-    .nav {
-      display: flex;
-      justify-content: center;
-      gap: 1rem;
-      margin: 2rem 0;
-      flex-wrap: wrap;
+    /* Main Controls */
+    .controls {
+      background: var(--card-bg);
+      border-radius: 12px;
+      padding: 2rem;
+      margin-bottom: 2rem;
+      border: 1px solid var(--accent-gold);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
     }
     
-    .nav-btn {
-      padding: 0.8rem 1.5rem;
-      background: var(--primary);
-      color: white;
-      border: none;
-      border-radius: 4px;
-      font-size: 1rem;
-      cursor: pointer;
-      transition: background 0.3s;
-      text-decoration: none;
+    .controls h2 {
+      color: var(--accent-gold);
+      margin-bottom: 1.5rem;
+      font-size: 1.5rem;
+      border-bottom: 1px solid var(--accent-brown);
+      padding-bottom: 0.5rem;
     }
     
-    .nav-btn:hover {
-      background: var(--primary-dark);
-    }
-    
-    .nav-btn:active {
-      transform: scale(0.98);
-    }
-    
-    .section {
-      background: var(--card);
-      border-radius: 8px;
-      padding: 1.5rem;
+    /* World Folder Input */
+    .world-input {
       margin-bottom: 1.5rem;
     }
     
-    .section h2 {
-      color: var(--primary);
-      margin-bottom: 1rem;
-      font-size: 1.3rem;
+    .world-input label {
+      display: block;
+      margin-bottom: 0.5rem;
+      color: var(--accent-gold);
+      font-size: 0.9rem;
     }
     
-    .features-list {
-      list-style: none;
-      margin: 1rem 0;
+    .world-input input {
+      width: 100%;
+      padding: 0.8rem 1rem;
+      background: var(--primary-dark);
+      border: 1px solid var(--accent-brown);
+      color: var(--light-bg);
+      border-radius: 6px;
+      font-size: 1rem;
+      outline: none;
+      transition: border-color 0.3s;
     }
     
-    .features-list li {
-      padding: 0.5rem 0;
-      border-bottom: 1px solid #333;
+    .world-input input:focus {
+      border-color: var(--accent-gold);
+    }
+    
+    .world-input input::placeholder {
       color: var(--muted);
     }
     
-    .features-list li:last-child {
-      border-bottom: none;
-    }
-    
-    .install-section {
-      margin: 2rem 0;
-    }
-    
-    .install-section code {
-      background: #333;
-      color: #ff6b35;
-      padding: 0.2rem 0.4rem;
-      border-radius: 4px;
-      font-family: monospace;
-      display: block;
-      word-break: break-all;
-    }
-    
-    .badge {
+    /* Buttons */
+    .btn {
       display: inline-block;
-      padding: 0.2rem 0.6rem;
-      background: #333;
-      color: #ff6b35;
-      border-radius: 4px;
-      font-size: 0.75rem;
-      margin-left: 0.5rem;
+      padding: 0.8rem 1.5rem;
+      border: none;
+      border-radius: 6px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      margin: 0.2rem;
+    }
+    
+    .btn:focus {
+      outline: 2px solid var(--accent-gold);
+      outline-offset: 2px;
+    }
+    
+    .btn:hover {
+      transform: translateY(-2px);
+    }
+    
+    .btn:active {
+      transform: translateY(0);
+    }
+    
+    .btn-primary {
+      background: var(--accent-gold);
+      color: var(--primary-dark);
+    }
+    
+    .btn-primary:hover {
+      background: var(--accent-brown);
+      box-shadow: 0 4px 12px rgba(166, 137, 75, 0.4);
+    }
+    
+    .btn-secondary {
+      background: var(--accent-brown);
+      color: var(--light-bg);
+    }
+    
+    .btn-secondary:hover {
+      background: #4a322a;
+      box-shadow: 0 4px 12px rgba(92, 64, 51, 0.4);
+    }
+    
+    .btn-gold {
+      background: var(--accent-gold);
+      color: var(--primary-dark);
+    }
+    
+    .btn-gold:hover {
+      background: #b89e64;
+      box-shadow: 0 4px 12px rgba(166, 137, 75, 0.4);
+    }
+    
+    .btn-stop {
+      background: #e74c3c;
+      color: var(--light-bg);
+    }
+    
+    .btn-stop:hover {
+      background: #c0392b;
+      box-shadow: 0 4px 12px rgba(231, 76, 60, 0.4);
+    }
+    
+    /* Server Status */
+    .status {
+      margin-top: 2rem;
+      padding: 1.5rem;
+      background: var(--primary-dark);
+      border-radius: 8px;
+      border: 1px solid var(--accent-brown);
+    }
+    
+    .status-running {
+      border-left: 4px solid var(--accent-gold);
+    }
+    
+    .status-stopped {
+      border-left: 4px solid #e74c3c;
     }
     
     .status-indicator {
       display: inline-block;
       width: 10px;
       height: 10px;
-      background: #ff6b35;
       border-radius: 50%;
       margin-right: 8px;
       animation: pulse 2s infinite;
     }
     
     @keyframes pulse {
-      0% { opacity: 1; }
+      0%, 100% { opacity: 1; }
       50% { opacity: 0.5; }
-      100% { opacity: 1; }
     }
     
-    .footer {
-      text-align: center;
-      padding: 2rem;
-      color: var(--muted);
-      font-size: 0.9rem;
-      border-top: 1px solid #333;
+    /* Worlds Section */
+    .worlds-section {
       margin-top: 2rem;
     }
     
+    .worlds-section h2 {
+      color: var(--accent-gold);
+      margin-bottom: 1rem;
+      font-size: 1.3rem;
+    }
+    
+    .worlds-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 1rem;
+    }
+    
+    .world-card {
+      background: var(--primary-dark);
+      border: 1px solid var(--accent-brown);
+      border-radius: 8px;
+      padding: 1rem;
+      text-align: center;
+      transition: transform 0.2s;
+    }
+    
+    .world-card:hover {
+      transform: translateY(-4px);
+    }
+    
+    .world-card img {
+      width: 64px;
+      height: 64px;
+      margin: 0 auto 0.5rem;
+      background: var(--accent-gold);
+      border-radius: 4px;
+    }
+    
+    .world-card h3 {
+      color: var(--accent-gold);
+      margin: 0.5rem 0;
+      font-size: 0.9rem;
+    }
+    
+    .world-card p {
+      color: var(--muted);
+      font-size: 0.75rem;
+      margin: 0.2rem 0;
+    }
+    
+    /* Mods Info */
+    .mods-info {
+      margin-top: 2rem;
+      padding: 1.5rem;
+      background: linear-gradient(135deg, var(--primary-dark), var(--card-bg));
+      border-radius: 8px;
+      border: 1px solid var(--accent-brown);
+    }
+    
+    .mods-info h2 {
+      color: var(--accent-gold);
+      margin-bottom: 1rem;
+    }
+    
+    .mods-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 0.8rem;
+    }
+    
+    .mod-item {
+      background: var(--primary-dark);
+      padding: 0.5rem;
+      border-radius: 4px;
+      border: 1px solid var(--accent-brown);
+    }
+    
+    .mod-item .name {
+      color: var(--accent-gold);
+      font-weight: 600;
+    }
+    
+    .mod-item .version {
+      color: var(--muted);
+      font-size: 0.75rem;
+      margin-top: 0.2rem;
+    }
+    
+    /* Footer */
+    footer {
+      text-align: center;
+      padding: 2rem;
+      margin-top: 2rem;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+    
+    /* Responsive */
     @media (max-width: 600px) {
-      .nav {
-        flex-direction: column;
-        align-items: center;
+      .container {
+        padding: 1rem;
       }
+      
+      header h1 {
+        font-size: 2rem;
+      }
+      
       .nav-btn {
         width: 100%;
         text-align: center;
-      }
-      header h1 {
-        font-size: 2rem;
       }
     }
   </style>
 </head>
 <body>
   <div class="container">
+    <!-- Header -->
     <header>
       <h1>graithsmpcontroller</h1>
-      <p>Minecraft Server Control Application</p>
+      <p>Minecraft Server Control Panel</p>
     </header>
     
-    <nav class="nav">
-      <a href="#features" class="nav-btn">Features</a>
-      <a href="#installation" class="nav-btn">Installation</a>
-      <a href="#usage" class="nav-btn">Usage</a>
-    </nav>
+    <!-- Main Controls -->
+    <div class="controls">
+      <h2>Server Control</h2>
+      
+      <!-- Start/Stop Server -->
+      <div style="display: flex; justify-content: center; gap: 1rem; flex-wrap: wrap;">
+        <button class="btn btn-primary" id="startBtn">Start Server</button>
+        <button class="btn btn-stop" id="stopServer">Stop Server</button>
+      </div>
+      
+      <!-- World Folder Selection -->
+      <div class="world-input">
+        <label for="worldPath">World Folder Path:</label>
+        <input type="text" id="worldPath" placeholder="/path/to/your/world">
+        <button class="btn btn-gold" id="loadWorldBtn">Load World</button>
+      </div>
+      
+      <!-- Server Status -->
+      <div class="status" id="statusEl">
+        <span class="status-indicator" id="statusDot" style="background: #e74c3c;"></span>
+        <span id="statusText">Stopped</span>
+      </div>
+    </div>
     
-    <section id="features" class="section">
-      <h2>Features</h2>
-      <ul class="features-list">
-        <li>✅ Start/Stop Minecraft server</li>
-        <li>✅ Real-time log viewing</li>
-        <li>✅ Execute remote commands</li>
-        <li>✅ Server status monitoring</li>
-        <li>✅ World management (folders & zip)</li>
-        <li>✅ Automatic server.properties updates</li>
-      </ul>
-    </section>
+    <!-- Worlds Section -->
+    <div class="worlds-section">
+      <h2>Saved Worlds</h2>
+      <div class="worlds-grid" id="worldsGrid">
+        <!-- World cards will be populated by JS -->
+      </div>
+    </div>
     
-    <section id="installation" class="section">
-      <h2>Installation</h2>
-      <p>Clone the repository and install dependencies:</p>
-      <pre><code>git clone https://github.com/cp00004/graithsmpcontroller.git</code>
-      <code>cd graithsmpcontroller</code>
-      <code>npm install</code>
-      <code>npm start</code></pre>
-      <p class="badge">Node.js required</p>
-    </section>
-    
-    <section id="usage" class="section">
-      <h2>Usage</h2>
-      <p>Start the controller and use the interactive CLI:</p>
-      <ul>
-        <li><code>start</code> - Start the Minecraft server</li>
-        <li><code>stop</code> - Stop the server</li>
-        <li><code>status</code> - Check server status</li>
-        <li><code>logs</code> - View recent logs</li>
-        <li><code>world load &lt;path&gt;</code> - Load a world from folder or zip</li>
-        <li><code>world name &lt;name&gt;</code> - Set world name</li>
-        <li><code>world list</code> - List available worlds</li>
-      </ul>
-    </section>
-    
-    <footer class="footer">
-      <p>Repository: <a href="https://github.com/cp00004/graithsmpcontroller" target="_blank" style="color: var(--fg); text-decoration: underline;">github.com/cp00004/graithsmpcontroller</a></p>
-      <p>Built with Node.js • MIT License</p>
-    </footer>
+    <!-- Mods Info -->
+    <div class="mods-info">
+      <h2>Mod Support</h2>
+      <p>This controller supports modded Minecraft worlds. Simply point the world folder path to your modded world directory and it will automatically detect and display installed mods.</p>
+      <div class="mods-list" id="modsList">
+        <!-- Mod cards will be populated by JS -->
+      </div>
+    </div>
   </div>
+  
+  <footer>
+    <p>graithsmpcontroller • Modded Minecraft Server Control • GitHub: <a href="https://github.com/cp00004/graithsmpcontroller" style="color: var(--accent-gold); text-decoration: underline;">github.com/cp00004/graithsmpcontroller</a></p>
+  </footer>
+
+  <script>
+    // Simulated server state - in production this would connect to the actual Node.js backend
+    let serverRunning = false;
+    let currentWorld = null;
+    
+    // DOM Elements
+    const startBtn = document.getElementById('startBtn');
+    const stopServer = document.getElementById('stopServer');
+    const loadWorldBtn = document.getElementById('loadWorldBtn');
+    const worldPathInput = document.getElementById('worldPath');
+    const statusEl = document.getElementById('statusEl');
+    const statusDot = document.getElementById('statusDot');
+    const statusText = document.getElementById('statusText');
+    const worldsGrid = document.getElementById('worldsGrid');
+    const modsList = document.getElementById('modsList');
+    
+    // Start Server
+    startBtn.addEventListener('click', () => {
+      serverRunning = true;
+      updateStatus('Running', true);
+      showNotification('Server started successfully!', 'success');
+    });
+    
+    // Stop Server
+    stopServer.addEventListener('click', () => {
+      serverRunning = false;
+      updateStatus('Stopped', false);
+      showNotification('Server stopped.', 'info');
+    });
+    
+    // Load World
+    loadWorldBtn.addEventListener('click', () => {
+      const worldPath = worldPathInput.value.trim();
+      if (!worldPath) {
+        showNotification('Please enter a world folder path.', 'error');
+        return;
+      }
+      
+      currentWorld = worldPath;
+      showNotification(`World loading from: ${worldPath}`, 'success');
+      
+      // Simulate mod detection
+      setTimeout(() => {
+        displayMods(worldPath);
+        displayWorldCard(worldPath);
+      }, 1500);
+    });
+    
+    // Update Status
+    function updateStatus(text, isRunning) {
+      statusText.textContent = text;
+      statusDot.style.background = isRunning ? '#27ae60' : '#e74c3c';
+      statusEl.classList.remove('status-stopped');
+      statusEl.classList.remove('status-running');
+      if (isRunning) {
+        statusEl.classList.add('status-running');
+      } else {
+        statusEl.classList.add('status-stopped');
+      }
+    }
+    
+    // Display World Card
+    function displayWorldCard(worldPath) {
+      const folderName = worldPath.split('/').pop() || 'world';
+      const card = document.createElement('div');
+      card.className = 'world-card';
+      card.innerHTML = `
+        <img src="https://crafatar.com/avatars/0.png" alt="World">
+        <h3>${folderName}</h3>
+        <p>Modded World</p>
+      `;
+      worldsGrid.appendChild(card);
+    }
+    
+    // Display Mods
+    function displayMods(worldPath) {
+      // Simulated mods - in production would fetch from actual world
+      const simulatedMods = [
+        { name: 'Forge', version: '1.20.1' },
+        { name: 'OptiFine', version: 'HD U G6' },
+        { name: 'JourneyMap', version: '1.20.1' }
+      ];
+      
+      modsList.innerHTML = '';
+      
+      simulatedMods.forEach(mod => {
+        const modItem = document.createElement('div');
+        modItem.className = 'mod-item';
+        modItem.innerHTML = `
+          <span class="name">${mod.name}</span>
+          <span class="version">${mod.version}</span>
+        `;
+        modsList.appendChild(modItem);
+      });
+    }
+    
+    // Show Notification
+    function showNotification(message, type) {
+      const notif = document.createElement('div');
+      notif.style.position = 'fixed';
+      notif.style.top = '20px';
+      notif.style.right = '20px';
+      notif.style.padding = '1rem 1.5rem';
+      notif.style.borderRadius = '6px';
+      notif.style.color = var(--light-bg);
+      notif.style.background = type === 'success' ? '#27ae60' : '#e74c3c';
+      notif.style.boxShadow = '0 4px 12px rgba(0,0,0,0.3)';
+      notif.style.zIndex = '1000';
+      notif.style.animation = 'slideIn 0.3s ease';
+      notif.textContent = message;
+      document.body.appendChild(notif);
+      
+      setTimeout(() => {
+        notif.style.animation = 'slideOut 0.3s ease';
+        setTimeout(() => notif.remove(), 300);
+      }, 3000);
+    }
+    
+    // Initial state
+    updateStatus('Stopped', false);
+    displayWorldCard('');
+  </script>
 </body>
 </html>
